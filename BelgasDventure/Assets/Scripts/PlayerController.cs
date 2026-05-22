@@ -15,6 +15,13 @@ public class PlayerController : MonoBehaviour
     private Animator anim;
     public bool Walking;
 
+    [Header("Camera")]
+    [SerializeField] private GameObject playerCamera;
+
+    [Header("Particles")]
+    [SerializeField] private ParticleSystem fxAtack;
+    private bool isAttacking;
+
     private void Start()
     {
         controller = GetComponent<CharacterController>();
@@ -68,5 +75,26 @@ public class PlayerController : MonoBehaviour
     private void PlayerAtack()
     {
         anim.SetTrigger("triggerAtack");
+        fxAtack.Emit(1);
+        isAttacking = true;
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        switch (other.gameObject.tag)
+        {
+            case "CamTrigger":
+                playerCamera.SetActive(true);
+                break;
+        }
+    }
+    private void OnTriggerExit(Collider other)
+    {
+        switch (other.gameObject.tag)
+        { 
+            case "CamTrigger":
+                playerCamera.SetActive(false);
+                break;
+        }
     }
 }
