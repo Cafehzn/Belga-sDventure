@@ -4,9 +4,12 @@ using UnityEngine.InputSystem;
 public class PlayerController : MonoBehaviour
 {
     [Header("Player Config")]
+    private PlayerController player;
     private CharacterController controller;
     [SerializeField] private float speedMoviment = 3f;
     [SerializeField] private float gravity = -9.81f;
+    public float playerHP = 100f;
+    public float currentHP;
 
     private Vector2 moveInput;
     private Vector3 velocity;
@@ -14,6 +17,8 @@ public class PlayerController : MonoBehaviour
     [Header("Animation")]
     private Animator anim;
     public bool Walking;
+    public bool Death = false;
+    private bool getDamage;
 
     [Header("Camera")]
     [SerializeField] private GameObject playerCamera;
@@ -22,6 +27,14 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private ParticleSystem fxAtack;
     private bool isAttacking;
 
+    [Header("Attack")]
+    public Transform hitBox;
+    [Range(0.2f, 1f)]
+    public float hitRange = 0.5f;
+    [SerializeField] private LayerMask hitLayer;
+    [SerializeField] private Collider[] hitInfo;
+    public int amoutDmg;
+
     private void Start()
     {
         controller = GetComponent<CharacterController>();
@@ -29,6 +42,7 @@ public class PlayerController : MonoBehaviour
     }
     private void Update()
     {
+        if (Death) return;
         PlayerMoviment();
     }
     public void OnAttack()
@@ -74,9 +88,22 @@ public class PlayerController : MonoBehaviour
 
     private void PlayerAtack()
     {
-        anim.SetTrigger("triggerAtack");
-        fxAtack.Emit(1);
-        isAttacking = true;
+        if (Death) return;
+
+        if (!isAttacking)
+        {
+            anim.SetTrigger("triggerAtack");
+            fxAtack.Emit(1);
+            isAttacking = true;
+
+            hitInfo = Physics.OverlapSphere
+                (hitBox.position, hitRange, hitLayer);
+
+            foreach (Collider hit in hitInfo)
+            {
+                hit.gameObject.SendMessage("GetHit", amoutDmg, SendMessageOptions.DontRequireReceiver);
+            }
+        }
     }
 
     private void OnTriggerEnter(Collider other)
@@ -96,5 +123,43 @@ public class PlayerController : MonoBehaviour
                 playerCamera.SetActive(false);
                 break;
         }
+    }
+    private void AtackEnd()
+    {
+        isAttacking = false;
+    }
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.purple;
+        Gizmos.DrawWireSphere(hitBox.position, hitRange);
+    }
+
+    public void GetHit(float damage)
+    {
+        if (Death) return;
+
+        currentHP = playerHP;
+        getDamage = true;
+
+        currentHP -= damage;
+
+        anim.SetTrigger("Hit");
+
+        if (playerHP <= 0)
+        {
+            PlayerDeath();
+        }
+    }
+
+    private void PlayerDeath()
+    {
+        Death = true;
+        getDamage = false;
+
+        anim.SetBool("Death", true);
+
+        controller.enabled = false;
+
+        Destroy(gameObject, 3f);
     }
 }
